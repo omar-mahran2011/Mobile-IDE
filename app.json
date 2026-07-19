@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "محرر",
+    "slug": "mobile-ide",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0F1419"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.omarshady.mobileide"
+    },
+    "android": {
+      "package": "com.omarshady.mobileide",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F1419"
+      }
+    }
+  }
+}

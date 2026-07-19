@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #0F1419; overflow: hidden; }
+    #editor { height: 100%; }
+    .cm-editor { height: 100%; font-size: 15px; }
+    .cm-scroller { font-family: 'JetBrains Mono', 'Menlo', monospace; -webkit-overflow-scrolling: touch; }
+    .cm-gutters { background: #0F1419 !important; border-right: 1px solid #2A374A !important; }
+    .cm-activeLineGutter { background: #1A2332 !important; }
+    .cm-activeLine { background: rgba(232, 163, 61, 0.06) !important; }
+    .cm-cursor { border-left-color: #E8A33D !important; border-left-width: 2px !important; }
+    .cm-selectionBackground { background: rgba(232, 163, 61, 0.18) !important; }
+  </style>
+</head>
+<body>
+  <div id="editor"></div>
+
+  <script type="module">
+    import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter } from 'https://esm.sh/@codemirror/view@6';
+    import { EditorState } from 'https://esm.sh/@codemirror/state@6';
+    import { defaultKeymap, history, historyKeymap, indentWithTab } from 'https://esm.sh/@codemirror/commands@6';
+    import { javascript } from 'https://esm.sh/@codemirror/lang-javascript@6';
+    import { html as htmlLang } from 'https://esm.sh/@codemirror/lang-html@6';
+    import { oneDark } from 'https://esm.sh/@codemirror/theme-one-dark@6';
+
+    let view;
+
+    function post(type, payload) {
+      window.ReactNativeWebView?.postMessage(JSON.stringify({ type, payload }));
+    }
+
+    function languageFor(filename = '') {
+      if (filename.endsWith('.html')) return htmlLang();
+      return javascript({ jsx: true });
+    }
+
+    function createEditor(doc, filename) {
+      const state = EditorState.create({
+        doc,
+        extensions: [
+          lineNumbers(),
+          highlightActiveLine(),
+          highlightActiveLineGutter(),
+          history(),
+          keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          languageFor(filename),
+          oneDark,
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) {
+              post('change', update.state.doc.toString());
+            }
+          }),
+          EditorView.theme({ '&': { height: '100%' } }),
+        ],
+      });
+
+      if (view) view.destroy();
+      view = new EditorView({ state, parent: document.getElementById('editor') });
+      post('ready', null);
+    }
+
+    // Messages coming in from the React Native side
+    document.addEventListener('message', handleMessage); // Android
+    window.addEventListener('message', handleMessage);    // iOS
+
+    function handleMessage(event) {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'load') createEditor(msg.payload.content, msg.payload.filename);
+      } catch (e) {
+        post('error', String(e));
+      }
+    }
+
+    // Signal the native side we're alive before any file has loaded
+    post('booted', null);
+  </script>
+</body>
+</html>
